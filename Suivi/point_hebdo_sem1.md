@@ -7,7 +7,7 @@ Date : 14/12/2026 Semaine n°1
 ### Raphael 1h45
 
 - [x] familiarisation avec Github
-- [ ]
+- [x] setup du renv et compréhesion de son fonctionnement 
 
 ### Mickael 1h45
 
