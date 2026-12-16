@@ -1,14 +1,13 @@
 library(aws.s3)
-library(readr)
+
+rm(donnees_brutes)
 
 bucket_name <- "thibaudgirard"
 file_path <- "diffusion/projetstat/input/stu_qqq.rds"
 
 donnees_brutes <- aws.s3::s3read_using(
-  FUN = readr::read_delim,
-  delim = ";",
+  FUN = readRDS,
   object = file_path,
   bucket = bucket_name,
-  locale = readr::locale(decimal_mark = ","),
   opts = list("region" = "")
 )
