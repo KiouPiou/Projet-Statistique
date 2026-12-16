@@ -1,22 +1,32 @@
-# Point Hebdo - Projet Picsou
+# Point Hebdo - Projet Statistique
 
-Date : Mardi 15 décembre 2026
-Semaine n° 1
+Date : 14/12/2026
+Semaine n°1
 
 ## Tâches réalisées cette semaine
 
-### Françoise 1h30
+### Raphael 1h45
 
-- [x] Créer le dépôt distant sur GitHub
-- [x] Mise à jour du README WIP (Work In Progress)
-- [ ] Création du point hebdo n°1 WIP (Work In Progress)
+- [ ] 
+- [ ] 
 
-### Jacques-Henri 0h00
+### Mickael 1h45
 
-- ràs (rien à signaler)
+- [ ] 
+- [ ] 
+
+### Ludivine 1h45
+
+- [ ] 
+- [ ] 
+
+### Thibaud 1h45
+
+- [x] Créer le dépot Github
+- [x] Importer les données dans mon s3 ("thibaudgirard"")
 
 ## Backlog
 
-- [ ] Mettre en place renv
-- [ ] Script d'import des données
-- [ ] Premières analyses
+- [x] Création du dépot GitHub
+- [ ]
+- [ ]
