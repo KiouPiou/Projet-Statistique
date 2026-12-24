@@ -20,7 +20,7 @@ Semaine n°2
 - [x] Recherche bibliographique
 - [x] Mise en commun le 24/12/2026 
 
-### Thibaud 4h00
+### Thibaud 0h00
 
 - [x] Recherche bibliographique de méta analyses - si c'est confiance en soi qui détermine les résultats ou l'inverse
 - [x] Mise en commun le 24/12/2026 
