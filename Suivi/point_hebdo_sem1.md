@@ -12,12 +12,10 @@ Date : 14/12/2026 Semaine n°1
 ### Mickael 1h45
 
 - [x] familiarisation avec Github
-- [ ]
 
 ### Ludivine 1h45
 
 - [x] familiarisation avec Github
-- [ ]
 
 ### Thibaud 1h45
 
@@ -27,5 +25,4 @@ Date : 14/12/2026 Semaine n°1
 ## Backlog
 
 - [x] Création du dépot GitHub
-- [ ]
-- [ ]
+- [x] Assignation de deux groupes, un pour la recherche bibliographique, l'autre pour l'analyse des variables
