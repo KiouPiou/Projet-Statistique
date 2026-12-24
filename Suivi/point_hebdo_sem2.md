@@ -27,6 +27,8 @@ Semaine n°2
 
 ## Backlog
 
+- [ ] 
 - [ ]
 - [ ]
-- [ ]
+
+Prochaine semaine (30/12) rédiger biblio et analyse des variables
