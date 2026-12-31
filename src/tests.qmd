@@ -1,0 +1,485 @@
+---
+title: "analyses"
+format: html
+editor: visual
+---
+
+# Initialisation
+
+Executer les scripts 01_initialisaiton, 02_import, 03_nettoyage avant d'executer ce script
+
+# Tests
+
+## Calcul stats sur la performance scolaire
+
+Méthode utilisée : usage de la méthodo page 226 du technical report, puis usage de gemini Helium pour retranscrire la méthodo en code R rapidement (dans l'idée d'avoir un script brouillon qui fonctionne)
+
+Méthodo de la page 226 du Technical Report :
+
+> Once the plausible values for each students have been produced (in *PISA* $U=10$ plausible values are produced for each student for each domain except Creative Thinking, for which 10 plausible scores are generated $^{7}$), they can be employed to estimate the value of a population, subpopulation or group estimator $T$ (e.g., mathematics proficiency) and the magnitude of the errors associated with the estimate as follows:
+>
+> 1.  Use the vector made up of the first of the students' plausible values, and calculate the group estimator $T$ as if the plausible values were the true values of $\theta$. Denote the result $T_1$.
+> 2.  Calculate the sampling variance of $T_1$. Denote the result $V(T_1)$.
+> 3.  Carry out steps 1 and 2 for each of the $U$ vectors of plausible values, thus obtaining $T_u$ and $V(T_u)$ for $u = 1, 2, \ldots, U$.
+> 4.  The best estimate of the group quantity $T$ is then the average of $T_u$, obtainable from the $U$ sets of plausible values:
+>
+> $$T. = \frac{\sum_{u=1}^{U} T_u}{U}. \tag{Formula 11.11}$$
+>
+> 5.  An estimate of the error variance of the estimator $T$ is the sum of two components, which are the variance due to sampling of examinees and the variance due to latency of the proficiency $\theta$ (often called measurement error):
+>
+> $$V(T.) = \frac{\sum_{u=1}^{U} V(T_u)}{U} + \left(1 + \frac{1}{U}\right) \frac{\sum_{u=1}^{U} (T_u - T.)^2}{U - 1}. \tag{Formula 11.12}$$
+
+### France, mathématiques
+
+```{r}
+
+# Moyennes T_u pour les 10 valeurs plausibles (MATH)
+T_math_fr <- c(
+  mean(df_fr$PV1MATH,  na.rm = TRUE),
+  mean(df_fr$PV2MATH,  na.rm = TRUE),
+  mean(df_fr$PV3MATH,  na.rm = TRUE),
+  mean(df_fr$PV4MATH,  na.rm = TRUE),
+  mean(df_fr$PV5MATH,  na.rm = TRUE),
+  mean(df_fr$PV6MATH,  na.rm = TRUE),
+  mean(df_fr$PV7MATH,  na.rm = TRUE),
+  mean(df_fr$PV8MATH,  na.rm = TRUE),
+  mean(df_fr$PV9MATH,  na.rm = TRUE),
+  mean(df_fr$PV10MATH, na.rm = TRUE)
+)
+
+# Variances d'échantillonnage V(T_u) = var(x) / n pour les 10 valeurs plausibles
+V_math_fr <- c(
+  var(df_fr$PV1MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV1MATH)),
+  var(df_fr$PV2MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV2MATH)),
+  var(df_fr$PV3MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV3MATH)),
+  var(df_fr$PV4MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV4MATH)),
+  var(df_fr$PV5MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV5MATH)),
+  var(df_fr$PV6MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV6MATH)),
+  var(df_fr$PV7MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV7MATH)),
+  var(df_fr$PV8MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV8MATH)),
+  var(df_fr$PV9MATH,  na.rm = TRUE) / sum(!is.na(df_fr$PV9MATH)),
+  var(df_fr$PV10MATH, na.rm = TRUE) / sum(!is.na(df_fr$PV10MATH))
+)
+
+# Formules 11.11 et 11.12
+moy_math_fr <- mean(T_math_fr)
+var_math_fr <- mean(V_math_fr) + (1 + 1/10) * sum((T_math_fr - moy_math_fr)^2) / 9
+se_math_fr  <- sqrt(var_math_fr)
+
+```
+
+### France, lecture
+
+```{r}
+# Moyennes T_u pour les 10 valeurs plausibles (READ)
+T_read_fr <- c(
+  mean(df_fr$PV1READ,  na.rm = TRUE),
+  mean(df_fr$PV2READ,  na.rm = TRUE),
+  mean(df_fr$PV3READ,  na.rm = TRUE),
+  mean(df_fr$PV4READ,  na.rm = TRUE),
+  mean(df_fr$PV5READ,  na.rm = TRUE),
+  mean(df_fr$PV6READ,  na.rm = TRUE),
+  mean(df_fr$PV7READ,  na.rm = TRUE),
+  mean(df_fr$PV8READ,  na.rm = TRUE),
+  mean(df_fr$PV9READ,  na.rm = TRUE),
+  mean(df_fr$PV10READ, na.rm = TRUE)
+)
+
+# Variances d'échantillonnage V(T_u) = var(x) / n pour les 10 valeurs plausibles
+V_read_fr <- c(
+  var(df_fr$PV1READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV1READ)),
+  var(df_fr$PV2READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV2READ)),
+  var(df_fr$PV3READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV3READ)),
+  var(df_fr$PV4READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV4READ)),
+  var(df_fr$PV5READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV5READ)),
+  var(df_fr$PV6READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV6READ)),
+  var(df_fr$PV7READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV7READ)),
+  var(df_fr$PV8READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV8READ)),
+  var(df_fr$PV9READ,  na.rm = TRUE) / sum(!is.na(df_fr$PV9READ)),
+  var(df_fr$PV10READ, na.rm = TRUE) / sum(!is.na(df_fr$PV10READ))
+)
+
+# Formules 11.11 et 11.12
+moy_read_fr <- mean(T_read_fr)
+var_read_fr <- mean(V_read_fr) + (1 + 1/10) * sum((T_read_fr - moy_read_fr)^2) / 9
+se_read_fr  <- sqrt(var_read_fr)
+```
+
+### France, sciences
+
+```{r}
+# Moyennes T_u pour les 10 valeurs plausibles (SCIE)
+T_scie_fr <- c(
+  mean(df_fr$PV1SCIE,  na.rm = TRUE),
+  mean(df_fr$PV2SCIE,  na.rm = TRUE),
+  mean(df_fr$PV3SCIE,  na.rm = TRUE),
+  mean(df_fr$PV4SCIE,  na.rm = TRUE),
+  mean(df_fr$PV5SCIE,  na.rm = TRUE),
+  mean(df_fr$PV6SCIE,  na.rm = TRUE),
+  mean(df_fr$PV7SCIE,  na.rm = TRUE),
+  mean(df_fr$PV8SCIE,  na.rm = TRUE),
+  mean(df_fr$PV9SCIE,  na.rm = TRUE),
+  mean(df_fr$PV10SCIE, na.rm = TRUE)
+)
+
+# Variances d'échantillonnage V(T_u) = var(x) / n pour les 10 valeurs plausibles
+V_scie_fr <- c(
+  var(df_fr$PV1SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV1SCIE)),
+  var(df_fr$PV2SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV2SCIE)),
+  var(df_fr$PV3SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV3SCIE)),
+  var(df_fr$PV4SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV4SCIE)),
+  var(df_fr$PV5SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV5SCIE)),
+  var(df_fr$PV6SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV6SCIE)),
+  var(df_fr$PV7SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV7SCIE)),
+  var(df_fr$PV8SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV8SCIE)),
+  var(df_fr$PV9SCIE,  na.rm = TRUE) / sum(!is.na(df_fr$PV9SCIE)),
+  var(df_fr$PV10SCIE, na.rm = TRUE) / sum(!is.na(df_fr$PV10SCIE))
+)
+
+# Formules 11.11 et 11.12
+moy_scie_fr <- mean(T_scie_fr)
+var_scie_fr <- mean(V_scie_fr) + (1 + 1/10) * sum((T_scie_fr - moy_scie_fr)^2) / 9
+se_scie_fr  <- sqrt(var_scie_fr)
+```
+
+### Résultats pour la france
+
+```{r}
+resultats_fr <- data.frame(
+  Domaine  = c("Maths", "Lecture", "Sciences"),
+  Moyenne  = round(c(moy_math_fr, moy_read_fr, moy_scie_fr), 2),
+  Variance = round(c(var_math_fr, var_read_fr, var_scie_fr), 4),
+  SE       = round(c(se_math_fr,  se_read_fr,  se_scie_fr),  2)
+)
+
+print(resultats_fr)
+
+```
+
+## Template pour analyse monovariée
+
+### analyse de variables issues du questionnaire :
+
+```{r}
+# Remplace ST290Q01WA par le nom exact de ta colonne (ex: Q01WA, Q02WA, etc.)
+x <- df_fr$ST290Q01WA
+
+# Effectifs (en incluant les NA pour voir combien il y en a)
+eff <- table(x, useNA = "ifany")
+print(eff)
+
+# Pourcentages (arrondis à 1 décimale)
+print(round(prop.table(eff) * 100, 1))
+
+# Barplot simple
+library(ggplot2)
+
+ggplot(as.data.frame(eff), aes(x = x, y = Freq)) +
+  geom_col(fill = "steelblue") +
+  labs(
+    title = "Répartition des modalités - ST290Q01WA (France)",
+    x = "Modalités",
+    y = "Effectif"
+  ) +
+  theme_minimal()
+
+```
+
+### analyseanalyse de variables continues (ie certaines vaiables dérivées)
+
+```{r}
+y <- df_fr$MATHEFF
+
+# Résumé rapide (min, quartiles, médiane, moyenne, max, nombre de NA)
+summary(y)
+
+# Écart-type et variance
+var(y, na.rm = TRUE)
+sd(y, na.rm = TRUE)
+
+# Boxplot simple
+library(ggplot2)
+
+ggplot(df_fr, aes(x = "", y = MATHEFF)) +
+  geom_boxplot(fill = "lightblue", na.rm = TRUE) +
+  labs(
+    title = "Distribution de MATHEFF (France)",
+    x = NULL,
+    y = "Score IRT (MATHEFF)"
+  ) +
+  theme_minimal()
+
+```
+
+```{r}
+y <- na.omit(df_fr$MATHEFF)
+
+library(ggplot2)
+
+ggplot(data.frame(y = y), aes(x = y)) +
+  geom_histogram(
+    aes(y = after_stat(density)), # Indispensable pour superposer la densité
+    bins  = 30,
+    fill  = "lightgray",
+    color = "white"
+  ) +
+  geom_density(color = "darkred", linewidth = 1) +
+  labs(
+    title = "Distribution et densité de MATHEFF (France)",
+    x = "Score IRT (MATHEFF)",
+    y = "Densité"
+  ) +
+  theme_minimal()
+
+```
+
+```{r}
+library(ggplot2)
+
+ggplot(df_fr, aes(x = "", y = MATHEFF)) +
+  geom_violin(fill = "lightblue", color = "steelblue", alpha = 0.7, na.rm = TRUE) +
+  geom_boxplot(width = 0.12, fill = "white", outlier.size = 0.8, na.rm = TRUE) +
+  labs(
+    title = "Violin plot de MATHEFF (France)",
+    x = NULL,
+    y = "Score IRT (MATHEFF)"
+  ) +
+  theme_minimal()
+
+```
+
+### essais : france VS reste du monde : donnée univariée intéressante :
+
+```{r}
+y_fr    <- na.omit(df_fr$MATHEFF)
+y_monde <- na.omit(donnees_brutes$MATHEFF[donnees_brutes$CNT != "FRA"])
+
+library(ggplot2)
+
+df_comp <- data.frame(
+  MATHEFF = c(y_fr, y_monde),
+  Groupe  = c(
+    rep("France", length(y_fr)),
+    rep("Reste du monde", length(y_monde))
+  )
+)
+
+ggplot(df_comp, aes(x = MATHEFF, color = Groupe, linetype = Groupe)) +
+  geom_density(linewidth = 1) +
+  scale_color_manual(values = c("France" = "steelblue", "Reste du monde" = "gray40")) +
+  scale_linetype_manual(values = c("France" = "solid", "Reste du monde" = "dashed")) +
+  labs(
+    title = "Comparaison de la densité de MATHEFF",
+    x = "Score IRT (MATHEFF)",
+    y = "Densité",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(legend.position = c(0.85, 0.85))
+
+```
+
+## tableau récapitaltif (valeurs absentes, moyennes, etc.) sur une sélection de varaibles :
+
+```{r}
+# Tableau simple pour plusieurs variables continues (répétition volontaire et lisible)
+tableau_resume <- data.frame(
+  Variable = c("MATHEFF", "ANXMAT", "MATHMOT"),
+  
+  Nb_NA = c(
+    sum(is.na(df_fr$MATHEFF)),
+    sum(is.na(df_fr$ANXMAT)),
+    sum(is.na(df_fr$MATHMOT))
+  ),
+  
+  Pct_NA = round(c(
+    mean(is.na(df_fr$MATHEFF)) * 100,
+    mean(is.na(df_fr$ANXMAT))  * 100,
+    mean(is.na(df_fr$MATHMOT)) * 100
+  ), 2),
+  
+  Moyenne = round(c(
+    mean(df_fr$MATHEFF, na.rm = TRUE),
+    mean(df_fr$ANXMAT,  na.rm = TRUE),
+    mean(df_fr$MATHMOT, na.rm = TRUE)
+  ), 3),
+  
+  Variance = round(c(
+    var(df_fr$MATHEFF, na.rm = TRUE),
+    var(df_fr$ANXMAT,  na.rm = TRUE),
+    var(df_fr$MATHMOT, na.rm = TRUE)
+  ), 3),
+  
+  Ecart_type = round(c(
+    sd(df_fr$MATHEFF, na.rm = TRUE),
+    sd(df_fr$ANXMAT,  na.rm = TRUE),
+    sd(df_fr$MATHMOT, na.rm = TRUE)
+  ), 3)
+)
+
+print(tableau_resume)
+
+```
+
+# Analyse monovariée
+
+## Statistiques descriptives sur nos variables
+
+```{r}
+# Tableau récapitulatif complet : 5 continues + 1 catégorielle + 3 domaines PV (Maths, Lecture, Sciences)
+tableau_resume <- data.frame(
+  Variable = c(
+    "ANXMAT", "GROSAGR", "CREATEFF", "CURIOAGR", "MATHPERS",
+    "ST354Q05JA",
+    "PV_MATH", "PV_READ", "PV_SCIE"
+  ),
+  
+  Type = c(
+    "Continue", "Continue", "Continue", "Continue", "Continue",
+    "Catégorielle",
+    "Continue", "Continue", "Continue"
+  ),
+  
+  Nb_modalites = c(
+    NA, NA, NA, NA, NA,
+    length(unique(na.omit(df_fr$ST354Q05JA))),
+    NA, NA, NA
+  ),
+  
+  Nb_NA = c(
+    sum(is.na(df_fr$ANXMAT)),
+    sum(is.na(df_fr$GROSAGR)),
+    sum(is.na(df_fr$CREATEFF)),
+    sum(is.na(df_fr$CURIOAGR)),
+    sum(is.na(df_fr$MATHPERS)),
+    sum(is.na(df_fr$ST354Q05JA)),
+    sum(is.na(df_fr$PV1MATH)), # Les NA sont identiques sur PV1 à PV10
+    sum(is.na(df_fr$PV1READ)),
+    sum(is.na(df_fr$PV1SCIE))
+  ),
+  
+  Pct_NA = round(c(
+    mean(is.na(df_fr$ANXMAT))     * 100,
+    mean(is.na(df_fr$GROSAGR))    * 100,
+    mean(is.na(df_fr$CREATEFF))   * 100,
+    mean(is.na(df_fr$CURIOAGR))   * 100,
+    mean(is.na(df_fr$MATHPERS))   * 100,
+    mean(is.na(df_fr$ST354Q05JA)) * 100,
+    mean(is.na(df_fr$PV1MATH))    * 100,
+    mean(is.na(df_fr$PV1READ))    * 100,
+    mean(is.na(df_fr$PV1SCIE))    * 100
+  ), 2),
+  
+  Min = round(c(
+    min(df_fr$ANXMAT,   na.rm = TRUE),
+    min(df_fr$GROSAGR,  na.rm = TRUE),
+    min(df_fr$CREATEFF, na.rm = TRUE),
+    min(df_fr$CURIOAGR, na.rm = TRUE),
+    min(df_fr$MATHPERS, na.rm = TRUE),
+    NA,
+    NA, NA, NA # Non pertinent pour l'estimateur combiné PV
+  ), 3),
+  
+  Max = round(c(
+    max(df_fr$ANXMAT,   na.rm = TRUE),
+    max(df_fr$GROSAGR,  na.rm = TRUE),
+    max(df_fr$CREATEFF, na.rm = TRUE),
+    max(df_fr$CURIOAGR, na.rm = TRUE),
+    max(df_fr$MATHPERS, na.rm = TRUE),
+    NA,
+    NA, NA, NA
+  ), 3),
+  
+  Moyenne = round(c(
+    mean(df_fr$ANXMAT,   na.rm = TRUE),
+    mean(df_fr$GROSAGR,  na.rm = TRUE),
+    mean(df_fr$CREATEFF, na.rm = TRUE),
+    mean(df_fr$CURIOAGR, na.rm = TRUE),
+    mean(df_fr$MATHPERS, na.rm = TRUE),
+    NA,
+    moy_math_fr, moy_read_fr, moy_scie_fr
+  ), 3),
+  
+  Variance = round(c(
+    var(df_fr$ANXMAT,   na.rm = TRUE),
+    var(df_fr$GROSAGR,  na.rm = TRUE),
+    var(df_fr$CREATEFF, na.rm = TRUE),
+    var(df_fr$CURIOAGR, na.rm = TRUE),
+    var(df_fr$MATHPERS, na.rm = TRUE),
+    NA,
+    var_math_fr, var_read_fr, var_scie_fr
+  ), 3),
+  
+  Ecart_type = round(c(
+    sd(df_fr$ANXMAT,   na.rm = TRUE),
+    sd(df_fr$GROSAGR,  na.rm = TRUE),
+    sd(df_fr$CREATEFF, na.rm = TRUE),
+    sd(df_fr$CURIOAGR, na.rm = TRUE),
+    sd(df_fr$MATHPERS, na.rm = TRUE),
+    NA,
+    se_math_fr, se_read_fr, se_scie_fr
+  ), 3)
+)
+
+print(tableau_resume)
+
+
+```
+
+## Visualisations de données
+
+### La motivation peut se refléter dans l'envie et la persévérance pour progresser
+
+### Motivation dans un contexte COVID (la variale quali)
+
+La motivation peut se refléter dans la capacité à rester concentré sur l'objectif de travail malgré les contraintes
+
+```{r}
+x <- df_fr$ST354Q05JA
+
+# Effectifs (sans les NA)
+eff <- table(x)
+print(eff)
+
+# Pourcentages (arrondis à 1 décimale)
+print(round(prop.table(eff) * 100, 1))
+
+# Barplot simple
+library(ggplot2)
+
+ggplot(as.data.frame(eff), aes(x = x, y = Freq)) +
+  geom_col(fill = "steelblue") +
+  labs(
+    title = "Répartition des modalités - ST354Q05JA (France)",
+    x = "Modalités",
+    y = "Effectif"
+  ) +
+  theme_minimal()
+
+
+```
+
+### boxplots pour le reste des varaibles
+
+```{r}
+library(ggplot2)
+library(tidyr)
+
+vars <- c("ANXMAT", "GROSAGR", "CREATEFF", "CURIOAGR", "MATHPERS")
+long <- pivot_longer(df_fr[, vars], everything(),
+                     names_to = "Variable", values_to = "Score")
+
+ggplot(long, aes(x = Variable, y = Score)) +
+  geom_violin(fill = "lightblue", colour = "steelblue", alpha = 0.6, na.rm = TRUE) +
+  geom_boxplot(width = 0.15, fill = "white", outlier.shape = NA, na.rm = TRUE) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "red") +
+  coord_cartesian(ylim = c(-2.5, 2.5)) +
+  labs(title = "Distribution des variables continues de motivation et confiance en soi (France)",
+       x = NULL, y = "indice IRT") +
+  theme_minimal()
+
+
+```
+
+
