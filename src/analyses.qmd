@@ -25,37 +25,17 @@ Le @tbl-valeurs-manquantes présente les taux de valeurs manquantes des variable
 #| tbl-cap: "Valeurs manquantes des variables retenues. Champ : élèves de 15 ans interrogés en France dans PISA 2022, 6 770 élèves. Source : OCDE, base PISA 2022, calculs des auteurs. Lecture : 19,1 % des élèves n’ont pas de valeur pour ANXMAT."
 #| echo: false
 
-vars <- c(
-  "ANXMAT", "CREATEFF", "GROSAGR",
-  "CURIOAGR", "MATHPERS", "ST354Q05JA"
-)
+vars <- c("ANXMAT", "CREATEFF", "GROSAGR", "CURIOAGR", "MATHPERS", "ST354Q05JA")
 
 tableau <- data.frame(
-  Variable = vars,
-  `n valide` = sapply(df_fr[vars], function(x) sum(!is.na(x))),
-  `Manquantes (%)` = round(
-    100 * sapply(df_fr[vars], function(x) mean(is.na(x))),
-    1
-  ),
+  Variable = c(vars, "Valeurs plausibles"),
+  `n valide` = c(colSums(!is.na(df_fr[vars])), nrow(df_fr)),
+  `Manquantes (%)` = c(round(100 * colMeans(is.na(df_fr[vars])), 1), 0),
   check.names = FALSE
 )
 
-tableau <- rbind(
-  tableau,
-  data.frame(
-    Variable = "Valeurs plausibles",
-    `n valide` = nrow(df_fr),
-    `Manquantes (%)` = 0,
-    check.names = FALSE
-  )
-)
+knitr::kable(tableau, format = "simple", align = "lrr", row.names = FALSE)
 
-knitr::kable(
-  tableau,
-  format = "simple",
-  align = c("l", "r", "r"),
-  row.names = FALSE
-)
 ```
 
 Nous ne pouvons pas vérifier si ces valeurs manquantes sont MCAR. Dans PISA, une valeur manquante peut correspondre à une question sautée à cause d’une réponse précédente, à une "sous question" non posée, à une réponse inexploitable ou à une absence de réponse. Or, dans le jeu de données fourni, peu de variables agrégées disposent de ces détails et dans nos données, toutes ces situations sont codées en NA \[Technical Report, chapitre 12, pp. 264-265\].
@@ -79,62 +59,40 @@ La France, comme la moyenne des pays de l’OCDE se situent sous le repère hist
 
 library(ggplot2)
 
-pays_ocde <- c("AUS", "AUT", "BEL", "CAN", "CHE", "CHL", "COL", "CRI",
-               "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR",
-               "GRC", "HUN", "IRL", "ISL", "ISR", "ITA", "JPN", "KOR",
-               "LTU", "LVA", "MEX", "NLD", "NOR", "NZL", "POL", "PRT",
-               "SVK", "SVN", "SWE", "TUR", "USA")
+pays_ocde <- c("AUS", "AUT", "BEL", "CAN", "CHE", "CHL", "COL", "CRI", "CZE",
+               "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HUN",
+               "IRL", "ISL", "ISR", "ITA", "JPN", "KOR", "LTU", "LVA", "MEX",
+               "NLD", "NOR", "NZL", "POL", "PRT", "SVK", "SVN", "SWE", "TUR", "USA")
 
-domaines <- c(MATH = "Mathématiques",
-              READ = "Compréhension\nde l'écrit",
-              SCIE = "Sciences")
+df_ocde <- donnees_brutes[donnees_brutes$CNT %in% pays_ocde, ]
 
-stats_pv <- function(df, domaine) {
-  pv <- paste0("PV", 1:10, domaine)
+moy_fr <- c(
+  mean(rowMeans(df_fr[paste0("PV", 1:10, "MATH")]), na.rm = TRUE),
+  mean(rowMeans(df_fr[paste0("PV", 1:10, "READ")]), na.rm = TRUE),
+  mean(rowMeans(df_fr[paste0("PV", 1:10, "SCIE")]), na.rm = TRUE)
+)
 
-  c(
-    moyenne = mean(sapply(pv, function(v) mean(df[[v]], na.rm = TRUE))),
-    ecart_type = sqrt(mean(sapply(pv, function(v) var(df[[v]], na.rm = TRUE))))
-  )
-}
+moy_ocde <- c(
+  mean(rowMeans(df_ocde[paste0("PV", 1:10, "MATH")]), na.rm = TRUE),
+  mean(rowMeans(df_ocde[paste0("PV", 1:10, "READ")]), na.rm = TRUE),
+  mean(rowMeans(df_ocde[paste0("PV", 1:10, "SCIE")]), na.rm = TRUE)
+)
 
-resultats <- data.frame()
+res <- data.frame(
+  domaine = factor(rep(c("Mathématiques", "Compréhension\nde l'écrit", "Sciences"), 2),
+                   levels = c("Mathématiques", "Compréhension\nde l'écrit", "Sciences")),
+  groupe  = rep(c("France", "Moyenne OCDE"), each = 3),
+  moyenne = c(moy_fr, moy_ocde)
+)
 
-for (domaine in names(domaines)) {
-  france <- stats_pv(df_fr, domaine)
-
-  stats_pays <- sapply(pays_ocde, function(pays) {
-    stats_pv(donnees_brutes[donnees_brutes$CNT == pays, ], domaine)
-  })
-
-  resultats <- rbind(
-    resultats,
-    data.frame(
-      domaine = domaines[domaine],
-      groupe = "France",
-      moyenne = france["moyenne"],
-      ecart_type = france["ecart_type"]
-    ),
-    data.frame(
-      domaine = domaines[domaine],
-      groupe = "Moyenne OCDE",
-      moyenne = mean(stats_pays["moyenne", ], na.rm = TRUE),
-      ecart_type = mean(stats_pays["ecart_type", ], na.rm = TRUE)
-    )
-  )
-}
-
-resultats$domaine <- factor(resultats$domaine, levels = domaines)
-
-ggplot(resultats, aes(x = domaine, y = moyenne, fill = groupe)) +
+ggplot(res, aes(domaine, moyenne, fill = groupe)) +
   geom_col(position = "dodge", width = 0.65) +
-  geom_text(aes(label = round(moyenne)),
-            position = position_dodge(width = 0.65),
-            vjust = -0.4, size = 3) +
+  geom_text(aes(label = round(moyenne)), position = position_dodge(0.65), vjust = -0.4, size = 3) +
   coord_cartesian(ylim = c(400, 520)) +
   labs(x = NULL, y = "Score moyen", fill = NULL) +
   theme_classic(base_size = 10) +
   theme(legend.position = "top")
+
 ```
 
 Nous pouvons ensuite étudier la répartition de ce niveau. Les performances des élèves français sont très dispersées dans les trois domaines : en mathématiques, 50 % des élèves ont un score compris entre 400 et environ 530. La dispersion est la plus faible en mathématiques et la plus forte en compréhension de l’écrit.
@@ -148,59 +106,37 @@ Nous pouvons ensuite étudier la répartition de ce niveau. Les performances des
 #| out-width: "68%"
 #| fig-align: center
 
-domaines <- c(MATH = "Mathématiques",
-              READ = "Compréhension\nde l'écrit",
-              SCIE = "Sciences")
+library(ggplot2)
 
-resume_pv <- function(df, domaine) {
-  pv <- paste0("PV", 1:10, domaine)
+math <- rowMeans(df_fr[paste0("PV", 1:10, "MATH")], na.rm = TRUE)
+read <- rowMeans(df_fr[paste0("PV", 1:10, "READ")], na.rm = TRUE)
+scie <- rowMeans(df_fr[paste0("PV", 1:10, "SCIE")], na.rm = TRUE)
 
-  quantiles <- sapply(pv, function(v) {
-    quantile(df[[v]], probs = c(0.025, 0.25, 0.5, 0.75, 0.975),
-             na.rm = TRUE)
-  })
+q <- rbind(
+  quantile(math, c(0.025, 0.25, 0.5, 0.75, 0.975), na.rm = TRUE),
+  quantile(read, c(0.025, 0.25, 0.5, 0.75, 0.975), na.rm = TRUE),
+  quantile(scie, c(0.025, 0.25, 0.5, 0.75, 0.975), na.rm = TRUE)
+)
 
-  c(
-    ymin = mean(quantiles[1, ]),
-    lower = mean(quantiles[2, ]),
-    middle = mean(quantiles[3, ]),
-    upper = mean(quantiles[4, ]),
-    ymax = mean(quantiles[5, ]),
-    moyenne = mean(sapply(pv, function(v) mean(df[[v]], na.rm = TRUE))),
-    ecart_type = sqrt(mean(sapply(pv, function(v) var(df[[v]], na.rm = TRUE))))
-  )
-}
-
-distributions <- data.frame()
-
-for (domaine in names(domaines)) {
-  resume <- resume_pv(df_fr, domaine)
-
-  distributions <- rbind(
-    distributions,
-    data.frame(domaine = domaines[domaine], t(resume))
-  )
-}
-
-distributions$domaine <- factor(distributions$domaine, levels = domaines)
+distributions <- data.frame(
+  domaine    = factor(c("Mathématiques", "Compréhension\nde l'écrit", "Sciences"),
+                      levels = c("Mathématiques", "Compréhension\nde l'écrit", "Sciences")),
+  ymin       = q[, 1],
+  lower      = q[, 2],
+  middle     = q[, 3],
+  upper      = q[, 4],
+  ymax       = q[, 5],
+  ecart_type = c(sd(math, na.rm = TRUE), sd(read, na.rm = TRUE), sd(scie, na.rm = TRUE))
+)
 
 ggplot(distributions, aes(x = domaine)) +
-  geom_boxplot(
-    aes(ymin = ymin, lower = lower, middle = middle,
-        upper = upper, ymax = ymax),
-    stat = "identity",
-    width = 0.5,
-    fill = "steelblue",
-    alpha = 0.6
-  ) +
-  geom_text(
-    aes(y = ymax + 22,
-        label = paste0("σ = ", round(ecart_type), " pts")),
-    size = 3
-  ) +
+  geom_boxplot(aes(ymin = ymin, lower = lower, middle = middle, upper = upper, ymax = ymax),
+               stat = "identity", width = 0.5, fill = "steelblue", alpha = 0.6) +
+  geom_text(aes(y = ymax + 22, label = paste0("σ = ", round(ecart_type), " pts")), size = 3) +
   coord_cartesian(ylim = c(200, 720)) +
   labs(x = NULL, y = "Score") +
   theme_classic(base_size = 10)
+
 ```
 
 ## Nos variables explicatives : confiance en soi et motivation
@@ -290,7 +226,7 @@ ggplot(donnees, aes(x = modalite, y = pourcentage)) +
   ) +
   coord_cartesian(ylim = c(0, 42)) +
   labs(
-    x = "« J’étais motivé pour apprendre »",
+    x = "J’étais motivé pour apprendre »",
     y = "Part des répondants (%)"
   ) +
   theme_classic(base_size = 10)
