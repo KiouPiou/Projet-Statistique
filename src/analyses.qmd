@@ -3,48 +3,295 @@ title: "analyses"
 format: html
 ---
 
-```{=html}
-<!-- cette partie suit la partie érite par Mickael qui justifie la s&lection de variables 
+```{r}
+#| label: setup
+#| include: false
 
-
-Rq : qui s'occupe de détailler les types de non réponse et ? -->
+source("01_initialisation.R")
+source("02_import.R")
+source("03_nettoyage.R")
 ```
 
 # Sélection des variables pour l'analyse exploratoire
 
-Nous ne pouvons pas traiter l’ensemble de ces variables dans cette note exploratoire. C’est pourquoi, dans un premier temps, nous nous concentrerons sur une sous sélections des variables qui nous paraissent les plus pertinentes et les plus intéressantes. Nous pourrons affiner ou compléter ce choix plus tard dans le projet grâce aux résultats de nos futures analyses statistiques. Pour la confiance en soi, nous avons exploré l'anxiété face aux mathématiques (ANXMAT), le sentiment d'efficacité créative (CREATEFF) et la croyance que l'individu peut améliorer son niveau scolaire (GROSAGR). Pour la motivation, nous retenons la curiosité (CURIOAGR), la persévérance en mathématiques (MATHPERS) et, la motivation déclarée pendant les fermetures liées au Covid (ST354Q05JA). La performance scolaire est mesurée par les valeurs plausibles en mathématiques, compréhension de l'écrit et sciences. Nous avons fais le choix de commencer par analyser des variables non spécifiques aux mathématiques afin de traiter la confiance et la motivation de façon transversale, d'autres sujets du projet étant centrés sur les mathématiques.
+Parmi une vingtaine d’indicateurs possibles, nous en retenons six pour cette note, selon leur lien avec la littérature, leur non-redondance, leur diversité et leurs taux de valeurs manquantes. Nous nous concentrons principalement sur des variables agrégées, qui pourront être complétées ensuite avec des variables directement issues du questionnaire. Pour la confiance en soi, nous retenons ANXMAT, CREATEFF et GROSAGR ; pour la motivation, CURIOAGR, MATHPERS et la motivation pendant les fermetures liées au Covid, ST354Q05JA. La performance est mesurée par les valeurs plausibles en mathématiques, en compréhension de l’écrit et en sciences. Nous avons choisi de ne pas nous limiter aux variables spécifiques aux mathématiques afin de traiter la confiance et la motivation de façon transversale.
 
 # Nature des variables, valeurs manquantes et méthodologie
 
-Les cinq indices ANXMAT, GROSAGR, CREATEFF, CURIOAGR et MATHPERS sont des variables continues, construites par agrégation des réponses des élèves au questionnaire selon la méthodologie décrite dans le Technical Report de PISA 2022 \[Technical Report, chapitre 19\], de manière à ce que moyenne des pays de l'OCDE vaille 0 et l'écart-type 1. Ainsi, une moyenne française positive indique donc un niveau supérieur à la moyenne OCDE, et inversement, ce qui facilite les interprétations.
-
-Partie analyse des valeurs manqantes : terminer de calculer les raisons de non réponse !
-
-La variable ST354Q05JA fait exception avec 72,9 % de valeurs manquantes en France (i.e. 1 836 valeurs correctes), car tout les élèves n'ont pas reçu la réponse.\
-=\> ici, expliquer éalement le fonctionnement des no responses,
-
-Pour la performance, nous suivons la méthode des valeurs plausibles décrite dans le Technical Report \[Technical Report, chapitre 11\] : chaque élève dispose de dix "valeurs plausibles" (une valeur plausible = une colonne dans le dataset) par domaine (lecture, maths, sciences), et la moyenne est calculée en répétant le calcul sur chacune d'elles puis en moyennant les résultats.
-
-# Analyse unvariée de nos variables
-
-Figure 1, distribution des cinq indices en France, violin plot avec boxplot intérieur, ligne rouge sur la moyenne OCDE.
+Le @tbl-valeurs-manquantes présente les taux de valeurs manquantes des variables retenues.Les valeurs plausibles sont présentes pour tous les élèves et les cinq indices agrégés ont des taux compris entre 9,6 % et 19,3 %, ce qui reste maîtrisable. ST354Q05JA atteint en revanche 72,9 % et sera donc interprétée avec prudence, comme une variable illustrative.
 
 ```{r}
+#| label: tbl-valeurs-manquantes
+#| tbl-cap: "Valeurs manquantes des variables retenues. Champ : élèves de 15 ans interrogés en France dans PISA 2022, 6 770 élèves. Source : OCDE, base PISA 2022, calculs des auteurs. Lecture : 19,1 % des élèves n’ont pas de valeur pour ANXMAT."
+#| echo: false
 
+vars <- c(
+  "ANXMAT", "CREATEFF", "GROSAGR",
+  "CURIOAGR", "MATHPERS", "ST354Q05JA"
+)
 
-vars <- c("ANXMAT", "GROSAGR", "CREATEFF", "CURIOAGR", "MATHPERS")
-long <- pivot_longer(df_fr[, vars], everything(),
-                     names_to = "Variable", values_to = "Score")
+tableau <- data.frame(
+  Variable = vars,
+  `n valide` = sapply(df_fr[vars], function(x) sum(!is.na(x))),
+  `Manquantes (%)` = round(
+    100 * sapply(df_fr[vars], function(x) mean(is.na(x))),
+    1
+  ),
+  check.names = FALSE
+)
 
-ggplot(long, aes(x = Variable, y = Score)) +
-  geom_violin(fill = "lightblue", colour = "steelblue", alpha = 0.6, na.rm = TRUE) +
-  geom_boxplot(width = 0.15, fill = "white", outlier.shape = NA, na.rm = TRUE) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "red") +
-  coord_cartesian(ylim = c(-2.5, 2.5)) +
-  labs(title = "Distribution des variables continues de motivation et confiance en soi (France)",
-       x = NULL, y = "indice IRT") +
-  theme_minimal()
+tableau <- rbind(
+  tableau,
+  data.frame(
+    Variable = "Valeurs plausibles",
+    `n valide` = nrow(df_fr),
+    `Manquantes (%)` = 0,
+    check.names = FALSE
+  )
+)
 
+knitr::kable(
+  tableau,
+  format = "simple",
+  align = c("l", "r", "r"),
+  row.names = FALSE
+)
 ```
 
-!! **ces indices situent les élèves les uns par rapport aux autres et par rapport à la moyenne OCDE, ils ne mesurent pas un niveau absolu d'anxiété ou de motivation =\> donc en vrai, dire que plus tard on pourra mettre également ces données relatives au regard des vairabes directement issues du questionnaire pour mesurer la motivation et la confiance "brute"**
+Nous ne pouvons pas vérifier si ces valeurs manquantes sont MCAR. Dans PISA, une valeur manquante peut correspondre à une question sautée à cause d’une réponse précédente, à une "sous question" non posée, à une réponse inexploitable ou à une absence de réponse. Or, dans le jeu de données fourni, peu de variables agrégées disposent de ces détails et dans nos données, toutes ces situations sont codées en NA \[Technical Report, chapitre 12, pp. 264-265\].
+
+Pour les variables agrégése, le zéro correspond à la moyenne des pays de l’OCDE \[Technical Report, chapitre 19, pp. 384-385\]. Un ANXMAT positif indique donc davantage d’anxiété en mathématiques que cette moyenne, un CREATEFF positif un sentiment d’efficacité créative plus fort, un GROSAGR positif une croyance plus marquée dans la possibilité de progresser, un CURIOAGR positif davantage de curiosité et un MATHPERS positif davantage d’effort et de persévérance en mathématiques. Pour ST354Q05JA, plus la réponse est élevée, plus l’élève déclare avoir été motivé pour apprendre pendant les fermetures liées au Covid.
+
+La performance scolaire est mesurée par dix valeurs plausibles par domaine. Plus une valeur plausible est élevée, plus le niveau de l’élève est élevé. Pour calculer une moyenne, nous avons suivi le Technical Report, en calculant la moyenne successivement avec chacune des dix valeurs plausibles, puis en prenant la moyenne de ces dix résultats \[Technical Report, chapitre 11, p. 226, formule 11.11\]. La valeur 500 correspond à la moyenne des pays de l’OCDE participants lorsque chaque domaine (lecture, mathématiques, sciences) a été évalué pour la première fois (dans les années 2000), ce n’est donc pas la moyenne de l’OCDE en 2022 \[Technical Report, chapitre 17, p. 347\].
+
+# Analyse univariée
+
+La France, comme la moyenne des pays de l’OCDE se situent sous le repère historique de 500 dans les trois domaines : le niveau des trois domaines a donc diminué en une vingtaine d'années. La France reste légèrement en dessous de l’OCDE, de 5 points en mathématiques, de 9 points en compréhension de l’écrit et de 4 points en sciences, domaine où les scores sont les plus élevés.
+
+```{r}
+#| label: fig-performance-moyennes
+#| fig-cap: "Performance moyenne en France et dans l'OCDE. Champ : élèves de 15 ans interrogés dans PISA 2022. Source : OCDE, base PISA 2022. Notes : moyennes calculées successivement avec les dix valeurs plausibles ; la moyenne OCDE est la moyenne des moyennes nationales des 37 pays de l'OCDE participants. Lecture : en mathématiques, le score moyen est de 468 en France contre 473 pour la moyenne des pays de l'OCDE."
+#| echo: false
+#| fig-width: 5.5
+#| fig-height: 3.2
+#| out-width: "68%"
+#| fig-align: center
+
+library(ggplot2)
+
+pays_ocde <- c("AUS", "AUT", "BEL", "CAN", "CHE", "CHL", "COL", "CRI",
+               "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR",
+               "GRC", "HUN", "IRL", "ISL", "ISR", "ITA", "JPN", "KOR",
+               "LTU", "LVA", "MEX", "NLD", "NOR", "NZL", "POL", "PRT",
+               "SVK", "SVN", "SWE", "TUR", "USA")
+
+domaines <- c(MATH = "Mathématiques",
+              READ = "Compréhension\nde l'écrit",
+              SCIE = "Sciences")
+
+stats_pv <- function(df, domaine) {
+  pv <- paste0("PV", 1:10, domaine)
+
+  c(
+    moyenne = mean(sapply(pv, function(v) mean(df[[v]], na.rm = TRUE))),
+    ecart_type = sqrt(mean(sapply(pv, function(v) var(df[[v]], na.rm = TRUE))))
+  )
+}
+
+resultats <- data.frame()
+
+for (domaine in names(domaines)) {
+  france <- stats_pv(df_fr, domaine)
+
+  stats_pays <- sapply(pays_ocde, function(pays) {
+    stats_pv(donnees_brutes[donnees_brutes$CNT == pays, ], domaine)
+  })
+
+  resultats <- rbind(
+    resultats,
+    data.frame(
+      domaine = domaines[domaine],
+      groupe = "France",
+      moyenne = france["moyenne"],
+      ecart_type = france["ecart_type"]
+    ),
+    data.frame(
+      domaine = domaines[domaine],
+      groupe = "Moyenne OCDE",
+      moyenne = mean(stats_pays["moyenne", ], na.rm = TRUE),
+      ecart_type = mean(stats_pays["ecart_type", ], na.rm = TRUE)
+    )
+  )
+}
+
+resultats$domaine <- factor(resultats$domaine, levels = domaines)
+
+ggplot(resultats, aes(x = domaine, y = moyenne, fill = groupe)) +
+  geom_col(position = "dodge", width = 0.65) +
+  geom_text(aes(label = round(moyenne)),
+            position = position_dodge(width = 0.65),
+            vjust = -0.4, size = 3) +
+  coord_cartesian(ylim = c(400, 520)) +
+  labs(x = NULL, y = "Score moyen", fill = NULL) +
+  theme_classic(base_size = 10) +
+  theme(legend.position = "top")
+```
+
+Nous pouvons ensuite étudier la répartition de ce niveau. Les performances des élèves français sont très dispersées dans les trois domaines : en mathématiques, 50 % des élèves ont un score compris entre 400 et environ 530. La dispersion est la plus faible en mathématiques et la plus forte en compréhension de l’écrit.
+
+```{r}
+#| label: fig-performance-distributions
+#| fig-cap: "Distribution des performances des élèves français. Champ : élèves de 15 ans interrogés en France dans PISA 2022, 6 770 élèves. Source : OCDE, base PISA 2022. Lecture : en mathématiques, la médiane est de 470 points, 50 % des élèves se situent entre 400 et 536 points et l'écart-type vaut 94 points."
+#| echo: false
+#| fig-width: 5.5
+#| fig-height: 3.2
+#| out-width: "68%"
+#| fig-align: center
+
+domaines <- c(MATH = "Mathématiques",
+              READ = "Compréhension\nde l'écrit",
+              SCIE = "Sciences")
+
+resume_pv <- function(df, domaine) {
+  pv <- paste0("PV", 1:10, domaine)
+
+  quantiles <- sapply(pv, function(v) {
+    quantile(df[[v]], probs = c(0.025, 0.25, 0.5, 0.75, 0.975),
+             na.rm = TRUE)
+  })
+
+  c(
+    ymin = mean(quantiles[1, ]),
+    lower = mean(quantiles[2, ]),
+    middle = mean(quantiles[3, ]),
+    upper = mean(quantiles[4, ]),
+    ymax = mean(quantiles[5, ]),
+    moyenne = mean(sapply(pv, function(v) mean(df[[v]], na.rm = TRUE))),
+    ecart_type = sqrt(mean(sapply(pv, function(v) var(df[[v]], na.rm = TRUE))))
+  )
+}
+
+distributions <- data.frame()
+
+for (domaine in names(domaines)) {
+  resume <- resume_pv(df_fr, domaine)
+
+  distributions <- rbind(
+    distributions,
+    data.frame(domaine = domaines[domaine], t(resume))
+  )
+}
+
+distributions$domaine <- factor(distributions$domaine, levels = domaines)
+
+ggplot(distributions, aes(x = domaine)) +
+  geom_boxplot(
+    aes(ymin = ymin, lower = lower, middle = middle,
+        upper = upper, ymax = ymax),
+    stat = "identity",
+    width = 0.5,
+    fill = "steelblue",
+    alpha = 0.6
+  ) +
+  geom_text(
+    aes(y = ymax + 22,
+        label = paste0("σ = ", round(ecart_type), " pts")),
+    size = 3
+  ) +
+  coord_cartesian(ylim = c(200, 720)) +
+  labs(x = NULL, y = "Score") +
+  theme_classic(base_size = 10)
+```
+
+## Nos variables explicatives : confiance en soi et motivation
+
+Nous avons ensuite continué nos analyses sur nos variables de mesure de la confiance en soi et de la motivation. La @fig-indices-irt présente la distribution des cinq indices continus retenus. On peut en déduire qu’en France, l’anxiété en mathématiques et la confiance en ses capacités d’adaptation créative se situent plutôt au-dessus de la moyenne OCDE, avec une dispersion particulièrement marquée pour l’anxiété. La curiosité est proche de la moyenne OCDE, mais sa distribution s’étire vers les valeurs élevées, ce qui suggère la présence d’élèves très curieux. À l’inverse, les élèves français croient moins en leur capacité à progresser et semblent abandonner plus facilement face à une difficulté. Nous avons en revanche un peu de mal à interpréter les queues d’ANXMAT et les vagues de GROSAGR.
+
+```{r}
+#| label: fig-indices-irt
+#| fig-cap: "Distribution des variables continues de motivation et de confiance en soi en France. Champ : élèves de 15 ans interrogés en France dans PISA 2022, 6 770 élèves, les effectifs varient selon l'indice après exclusion des valeurs manquantes. Source : OCDE, base PISA 2022, calculs des auteurs. Note: la ligne rouge indique le repère 0, moyenne de référence des pays de l'OCDE. Lecture : CREATEFF se situe plutôt au-dessus du repère OCDE, tandis que GROSAGR se situe plutôt en dessous."
+#| echo: false
+#| fig-width: 5.5
+#| fig-height: 3.2
+#| out-width: "68%"
+#| fig-align: center
+
+library(tidyr)
+
+vars <- c("ANXMAT", "GROSAGR", "CREATEFF", "CURIOAGR", "MATHPERS")
+
+long <- pivot_longer(
+  df_fr[, vars],
+  everything(),
+  names_to = "Variable",
+  values_to = "Score"
+)
+
+ggplot(long, aes(x = Variable, y = Score)) +
+  geom_violin(
+    fill = "lightblue",
+    colour = "steelblue",
+    alpha = 0.6,
+    na.rm = TRUE
+  ) +
+  geom_boxplot(
+    width = 0.15,
+    fill = "white",
+    outlier.shape = NA,
+    na.rm = TRUE
+  ) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "red") +
+  coord_cartesian(ylim = c(-2.5, 2.5)) +
+  labs(x = NULL, y = "Indice IRT") +
+  theme_classic(base_size = 10)
+```
+
+```{r}
+#| label: fig-motivation-covid
+#| fig-cap: "Motivation à apprendre pendant les fermetures liées au Covid en France. Champ : élèves de 15 ans interrogés en France dans PISA 2022 ayant répondu à la question, soit 1 836 élèves. Source : OCDE, base PISA 2022, calculs des auteurs. Notes : les valeurs absentes sont exclues, les pourcentages sont calculés parmi les répondants. Lecture : 37,1 % des répondants ne sont plutôt pas d’accord avec l’affirmation « J’étais motivé pour apprendre »."
+#| echo: false
+#| fig-width: 5.5
+#| fig-height: 3.2
+#| out-width: "68%"
+#| fig-align: center
+
+library(ggplot2)
+
+x <- df_fr$ST354Q05JA
+x <- x[!is.na(x)]
+
+eff <- table(factor(x, levels = 1:4))
+pourcentages <- round(prop.table(eff) * 100, 1)
+
+donnees <- data.frame(
+  modalite = factor(
+    c(
+      "Pas du tout\nd’accord",
+      "Plutôt pas\nd’accord",
+      "Plutôt\nd’accord",
+      "Tout à fait\nd’accord"
+    ),
+    levels = c(
+      "Pas du tout\nd’accord",
+      "Plutôt pas\nd’accord",
+      "Plutôt\nd’accord",
+      "Tout à fait\nd’accord"
+    )
+  ),
+  pourcentage = as.numeric(pourcentages)
+)
+
+ggplot(donnees, aes(x = modalite, y = pourcentage)) +
+  geom_col(fill = "steelblue", width = 0.65) +
+  geom_text(
+    aes(label = paste0(pourcentage, " %")),
+    vjust = -0.4,
+    size = 3
+  ) +
+  coord_cartesian(ylim = c(0, 42)) +
+  labs(
+    x = "« J’étais motivé pour apprendre »",
+    y = "Part des répondants (%)"
+  ) +
+  theme_classic(base_size = 10)
+```

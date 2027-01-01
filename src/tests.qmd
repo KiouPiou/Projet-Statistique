@@ -160,31 +160,57 @@ print(resultats_fr)
 
 ### analyse de variables issues du questionnaire :
 
+La @fig-motivation-covid présente les réponses à la question sur la motivation pendant les fermetures liées au Covid.
+
 ```{r}
-# Remplace ST290Q01WA par le nom exact de ta colonne (ex: Q01WA, Q02WA, etc.)
-x <- df_fr$ST290Q01WA
+#| label: fig-motivation-covid
+#| fig-cap: "Motivation à apprendre pendant les fermetures liées au Covid en France. Champ : élèves de 15 ans interrogés en France dans PISA 2022 ayant répondu à la question, soit 1 836 élèves. Source : OCDE, base PISA 2022, calculs des auteurs. Notes : les valeurs absentes sont exclues, les pourcentages sont calculés parmi les répondants. Lecture : 37,1 % des répondants ne sont plutôt pas d’accord avec l’affirmation « J’étais motivé pour apprendre »."
+#| echo: false
+#| fig-width: 5.5
+#| fig-height: 3.2
+#| out-width: "68%"
+#| fig-align: center
 
-# Effectifs (en incluant les NA pour voir combien il y en a)
-eff <- table(x, useNA = "ifany")
-print(eff)
-
-# Pourcentages (arrondis à 1 décimale)
-print(round(prop.table(eff) * 100, 1))
-
-# Barplot simple
 library(ggplot2)
 
-ggplot(as.data.frame(eff), aes(x = x, y = Freq)) +
-  geom_col(fill = "steelblue") +
-  labs(
-    title = "Répartition des modalités - ST290Q01WA (France)",
-    x = "Modalités",
-    y = "Effectif"
+x <- df_fr$ST354Q05JA
+x <- x[!is.na(x)]
+
+eff <- table(factor(x, levels = 1:4))
+pourcentages <- round(prop.table(eff) * 100, 1)
+
+donnees <- data.frame(
+  modalite = factor(
+    c(
+      "Pas du tout\nd’accord",
+      "Plutôt pas\nd’accord",
+      "Plutôt\nd’accord",
+      "Tout à fait\nd’accord"
+    ),
+    levels = c(
+      "Pas du tout\nd’accord",
+      "Plutôt pas\nd’accord",
+      "Plutôt\nd’accord",
+      "Tout à fait\nd’accord"
+    )
+  ),
+  pourcentage = as.numeric(pourcentages)
+)
+
+ggplot(donnees, aes(x = modalite, y = pourcentage)) +
+  geom_col(fill = "steelblue", width = 0.65) +
+  geom_text(
+    aes(label = paste0(pourcentage, " %")),
+    vjust = -0.4,
+    size = 3
   ) +
-  theme_minimal()
-
+  coord_cartesian(ylim = c(0, 42)) +
+  labs(
+    x = "« J’étais motivé pour apprendre »",
+    y = "Part des répondants (%)"
+  ) +
+  theme_classic(base_size = 10)
 ```
-
 ### analyseanalyse de variables continues (ie certaines vaiables dérivées)
 
 ```{r}
@@ -482,4 +508,114 @@ ggplot(long, aes(x = Variable, y = Score)) +
 
 ```
 
+
+
+
+
+
+
+
+```{r}
+library(ggplot2)
+
+
+vars <- c("ANXMAT", "CREATEFF", "GROSAGR",
+          "CURIOAGR", "MATHPERS", "ST354Q05JA")
+
+taux <- 100 * sapply(df_fr[vars], function(x) mean(is.na(x)))
+
+taux_pv <- c(
+  "PV mathématiques" =
+    100 * mean(!complete.cases(df_fr[paste0("PV", 1:10, "MATH")])),
+  "PV compréhension de l'écrit" =
+    100 * mean(!complete.cases(df_fr[paste0("PV", 1:10, "READ")])),
+  "PV sciences" =
+    100 * mean(!complete.cases(df_fr[paste0("PV", 1:10, "SCIE")]))
+)
+
+donnees <- data.frame(
+  variable = c(names(taux_pv), names(taux)),
+  taux = c(taux_pv, taux)
+)
+
+donnees$variable <- factor(
+  donnees$variable,
+  levels = donnees$variable[order(donnees$taux)]
+)
+
+ggplot(donnees, aes(x = taux, y = variable)) +
+  geom_col(fill = "steelblue") +
+  geom_text(aes(label = paste0(round(taux, 1), " %")),
+            hjust = -0.1) +
+  xlim(0, 82) +
+  labs(
+    title = "Valeurs manquantes des variables retenues",
+    subtitle = "PISA 2022, France, 6 770 élèves",
+    x = "Part de valeurs manquantes (%)",
+    y = NULL,
+    caption = "Source : PISA 2022, calculs sur les élèves français."
+  ) +
+  theme_minimal()
+
+```
+
+
+
+
+
+```{r}
+library(ggplot2)
+
+pays_ocde <- c("AUS", "AUT", "BEL", "CAN", "CHE", "CHL", "COL", "CRI",
+               "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "GBR",
+               "GRC", "HUN", "IRL", "ISL", "ISR", "ITA", "JPN", "KOR",
+               "LTU", "LVA", "MEX", "NLD", "NOR", "POL", "PRT", "SVK",
+               "SVN", "SWE", "TUR", "USA")
+
+domaines <- c(MATH = "Mathématiques",
+              READ = "Compréhension de l'écrit",
+              SCIE = "Sciences")
+
+moyenne_pv <- function(df, domaine) {
+  pv <- paste0("PV", 1:10, domaine)
+  mean(sapply(pv, function(v) {
+    weighted.mean(df[[v]], df$W_FSTUWT, na.rm = TRUE)
+  }))
+}
+
+resultats <- data.frame()
+
+for (domaine in names(domaines)) {
+  france <- moyenne_pv(df_fr, domaine)
+
+  moyennes_pays <- sapply(pays_ocde, function(pays) {
+    moyenne_pv(donnees_brutes[donnees_brutes$CNT == pays, ], domaine)
+  })
+
+  resultats <- rbind(
+    resultats,
+    data.frame(domaine = domaines[domaine], groupe = "France", score = france),
+    data.frame(domaine = domaines[domaine], groupe = "Moyenne OCDE",
+               score = mean(moyennes_pays, na.rm = TRUE))
+  )
+}
+
+resultats$domaine <- factor(resultats$domaine, levels = domaines)
+
+ggplot(resultats, aes(x = domaine, y = score, fill = groupe)) +
+  geom_col(position = "dodge", width = 0.65) +
+  geom_text(aes(label = round(score)),
+            position = position_dodge(width = 0.65),
+            vjust = -0.4) +
+  coord_cartesian(ylim = c(400, 520)) +
+  labs(
+    title = "Performance moyenne en France et dans l'OCDE",
+    subtitle = "PISA 2022, moyennes pondérées calculées avec les 10 valeurs plausibles",
+    x = NULL,
+    y = "Score moyen",
+    fill = NULL,
+    caption = "Source : PISA 2022. L'axe vertical commence à 400."
+  ) +
+  theme_minimal()
+```
 
